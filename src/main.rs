@@ -264,7 +264,27 @@ fn integrate(path: &Path) -> io::Result<()> {
     let (info, icon) = read_payload(path);
     let slug = choose_slug(path);
     let icon_name = icon.and_then(|(data, kind)| install_icon(&slug, &data, kind));
+    if icon_name.is_some() {
+        refresh_icon_cache();
+    }
     write_desktop(path, &info, &slug, icon_name.as_deref())
+}
+
+/// GTK trusts `icon-theme.cache` and validates it against the theme root mtime
+/// only, so an icon dropped into a subdirectory stays invisible until the cache
+/// is regenerated. Without this the menu shows the generic gear.
+fn refresh_icon_cache() {
+    let dir = hicolor();
+    if !dir.join("icon-theme.cache").exists() {
+        return;
+    }
+    let _ = Command::new("gtk-update-icon-cache")
+        .args(["-q", "-f", "-t"])
+        .arg(&dir)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
 }
 
 fn make_executable(path: &Path) {
@@ -626,12 +646,18 @@ fn forget(path: &Path) -> io::Result<()> {
 }
 
 fn drop_entry(file: &Path, text: &str) {
+    let mut icon_gone = false;
     if let Some(icon) = text.lines().find_map(|l| l.strip_prefix("Icon=")) {
         let icon = icon.trim();
-        let _ = fs::remove_file(hicolor().join(PNG_SUBDIR).join(format!("{icon}.png")));
-        let _ = fs::remove_file(hicolor().join(SVG_SUBDIR).join(format!("{icon}.svg")));
+        icon_gone |=
+            fs::remove_file(hicolor().join(PNG_SUBDIR).join(format!("{icon}.png"))).is_ok();
+        icon_gone |=
+            fs::remove_file(hicolor().join(SVG_SUBDIR).join(format!("{icon}.svg"))).is_ok();
     }
     let _ = fs::remove_file(file);
+    if icon_gone {
+        refresh_icon_cache();
+    }
 }
 
 fn purge_all() -> io::Result<()> {
