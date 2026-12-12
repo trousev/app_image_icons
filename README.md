@@ -128,4 +128,6 @@ scripts/release.sh
 
 Builds the static binary, checks that the tree is clean and pushed, tags
 `v<version>` from `Cargo.toml`, and publishes a GitHub release with `gh`,
-attaching the binary and its checksum.
+attaching the binary and its checksum. Release notes are the commit subjects
+since the previous tag — GitHub's `--generate-notes` only reports pull
+requests, and this repository is pushed to directly.

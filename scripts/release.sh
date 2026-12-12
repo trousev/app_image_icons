@@ -40,11 +40,26 @@ say "tagging ${tag}"
 git tag -a "$tag" -m "$tag"
 git push --quiet origin "$tag"
 
+say "writing release notes"
+notes=$(mktemp)
+trap 'rm -f "$notes"' EXIT
+repo=$(gh repo view --json url --jq .url)
+prev=$(git describe --tags --abbrev=0 2>/dev/null || true)
+{
+	printf '## Changes\n\n'
+	if [ -n "$prev" ]; then
+		git log --no-merges --pretty='- %s (%h)' "${prev}..HEAD"
+		printf '\n**Full changelog**: %s/compare/%s...%s\n' "$repo" "$prev" "$tag"
+	else
+		git log --no-merges --pretty='- %s (%h)' HEAD
+	fi
+} >"$notes"
+
 say "publishing ${tag}"
 gh release create "$tag" \
 	"dist/${asset}" \
 	"dist/${asset}.sha256" \
 	--title "$tag" \
-	--generate-notes
+	--notes-file "$notes"
 
 gh release view "$tag" --json url --jq .url
