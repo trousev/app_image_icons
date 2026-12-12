@@ -26,6 +26,15 @@ app_image_icons install
 A plain `cargo build --release` (glibc) works too, but RSS is then ~2.4 MB
 instead of 0.5 — the difference is libc being paged in.
 
+`install` pins the exact binary you ran: `ExecStart=` points at its absolute
+path, and the service is restarted so an upgrade takes effect immediately. It
+copies nothing, so keep the binary somewhere stable (`~/.local/bin`, not
+`~/Downloads`) — the daemon will not survive that directory being cleaned up.
+
+Upgrading is therefore just running `install` from the new binary. Copying over
+the old path while the service is running fails with `ETXTBSY`: stop the service
+first, or let `install` re-point the unit instead.
+
 ## Modes
 
 ```

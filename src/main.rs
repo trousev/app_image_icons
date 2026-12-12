@@ -128,8 +128,16 @@ fn cmd_install() {
         die(&e);
     }
     systemctl(&["daemon-reload"]);
-    systemctl(&["enable", "--now", SERVICE]);
-    println!("installed: {} (enabled, running)", unit_path().display());
+    systemctl(&["enable", SERVICE]);
+    // `enable --now` is a no-op on an already running unit, so an upgrade would
+    // keep the old process alive. Restart explicitly: it starts an inactive
+    // unit too, and makes an upgrade take effect immediately.
+    systemctl(&["restart", SERVICE]);
+    println!(
+        "installed: {} (enabled, running {})",
+        unit_path().display(),
+        exe.display()
+    );
 }
 
 fn cmd_remove() {
