@@ -50,21 +50,21 @@ fn main() {
 
 fn usage() {
     println!(
-        "app_image_icons {version} — AppImage → меню, только для ~/Applications
+        "app_image_icons {version} — AppImage icons for ~/Applications
 
-Использование:
-  app_image_icons install   поставить systemd-сервис и запустить демона
-  app_image_icons remove    остановить сервис, снести его и все свои записи
-  app_image_icons daemon    режим демона (обычно запускается через systemd)
+Usage:
+  app_image_icons install   install the systemd user service and start it
+  app_image_icons remove    stop and remove the service and all its entries
+  app_image_icons daemon    run the daemon (normally started by systemd)
 
-Демон следит за ~/Applications через inotify: появился AppImage — создаётся
-запись в меню и иконка, исчез — они удаляются. Без опроса по таймеру.
+The daemon watches ~/Applications via inotify: a new AppImage gets a menu
+entry and an icon, a removed one loses both. No polling.
 ",
         version = env!("CARGO_PKG_VERSION")
     );
 }
 
-// ---------- пути ----------
+// ---------- paths ----------
 
 fn home() -> PathBuf {
     PathBuf::from(env::var_os("HOME").unwrap_or_else(|| "/".into()))
@@ -98,7 +98,7 @@ fn unit_path() -> PathBuf {
     config_dir().join("systemd/user").join(SERVICE)
 }
 
-// ---------- режимы ----------
+// ---------- modes ----------
 
 fn cmd_install() {
     let exe = match env::current_exe().and_then(|p| p.canonicalize()) {
@@ -162,7 +162,7 @@ fn die(e: &io::Error) -> ! {
     std::process::exit(1);
 }
 
-// ---------- демон ----------
+// ---------- daemon ----------
 
 fn daemon_loop() -> io::Result<()> {
     fs::create_dir_all(apps_dir())?;
@@ -246,7 +246,7 @@ fn sync_all() -> io::Result<()> {
     Ok(())
 }
 
-// ---------- интеграция ----------
+// ---------- integration ----------
 
 fn is_appimage(path: &Path) -> bool {
     let Ok(mut f) = fs::File::open(path) else {
@@ -598,7 +598,7 @@ fn quote(path: &Path) -> String {
     }
 }
 
-// ---------- уборка ----------
+// ---------- cleanup ----------
 
 fn managed() -> Vec<(PathBuf, String)> {
     let mut out = Vec::new();
